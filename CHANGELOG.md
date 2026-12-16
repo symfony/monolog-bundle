@@ -1,5 +1,6 @@
 ## Unreleased
 
+* Avoid an undefined array key warning when the InsightOps region is omitted
 * Fix `ServiceNotFoundException` when a disabled handler is a member of a `group`, `whatfailuregroup` or `fallbackgroup` handler
 
 ## 3.11.2 (2026-04-02)
