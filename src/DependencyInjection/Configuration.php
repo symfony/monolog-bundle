@@ -202,7 +202,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  *
  * - symfony_mailer:
  *   - from_email: optional if email_prototype is given
- *   - to_email: optional if email_prototype is given
+ *   - to_email: one address or a list of addresses, including a list from an env var. Optional if email_prototype is given
  *   - subject: optional if email_prototype is given
  *   - [email_prototype]: service id of a message, defaults to a default message with the three fields above
  *   - [mailer]: mailer service id, defaults to mailer.mailer
@@ -884,16 +884,12 @@ final class Configuration implements ConfigurationInterface
 
     private function addMailerSection(ArrayNodeDefinition $handlerNode): void
     {
+        $recipients = new MailerRecipientsNodeDefinition();
+
         $handlerNode
             ->children()
                 ->scalarNode('from_email')->end() // native_mailer, symfony_mailer and flowdock
-                ->arrayNode('to_email') // native_mailer and symfony_mailer
-                    ->prototype('scalar')->end()
-                    ->beforeNormalization()
-                        ->ifString()
-                        ->then(static function ($v) { return [$v]; })
-                    ->end()
-                ->end()
+                ->append($recipients) // native_mailer and symfony_mailer
                 ->scalarNode('subject')->end() // native_mailer and symfony_mailer
                 ->scalarNode('content_type')->defaultNull()->end() // symfony_mailer
                 ->arrayNode('headers') // native_mailer
@@ -921,6 +917,14 @@ final class Configuration implements ConfigurationInterface
                         ->scalarNode('method')->defaultNull()->end()
                     ->end()
                 ->end()
+            ->end()
+            ->validate()
+                ->ifTrue(static fn ($v) => 'symfony_mailer' !== $v['type'] && !empty($v['to_email']))
+                ->then(static function ($v) use ($recipients) {
+                    $recipients->validateScalarList($v['to_email']);
+
+                    return $v;
+                })
             ->end()
             ->validate()
                 ->ifTrue(static function ($v) { return 'native_mailer' === $v['type'] && (empty($v['from_email']) || empty($v['to_email']) || empty($v['subject'])); })

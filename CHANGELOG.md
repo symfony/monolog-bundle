@@ -1,6 +1,7 @@
 ## Unreleased
 
 * Close handlers through `kernel.reset` on Symfony 8.2 and keep the shutdown hook on older versions
+* Allow the `to_email` option of the `symfony_mailer` handler to be a list-valued environment variable (e.g. `%env(csv:ALERT_RECIPIENTS)%`)
 
 ## 4.1.0 (2026-09-12)
 

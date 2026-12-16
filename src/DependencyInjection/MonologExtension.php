@@ -20,6 +20,7 @@ use Monolog\Processor\PsrLogMessageProcessor;
 use Monolog\ResettableInterface;
 use Symfony\Bridge\Monolog\Handler\FingersCrossed\HttpCodeActivationStrategy;
 use Symfony\Bridge\Monolog\Processor\TokenProcessor;
+use Symfony\Bundle\MonologBundle\Mailer\MessageFactory;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Argument\BoundArgument;
 use Symfony\Component\DependencyInjection\ChildDefinition;
@@ -560,9 +561,8 @@ final class MonologExtension extends Extension
                 } else {
                     $prototype = (new Definition(\Symfony\Component\Mime\Email::class))
                         ->setPublic(false)
-                        ->addMethodCall('from', [$handler['from_email']])
-                        ->addMethodCall('to', $handler['to_email'])
-                        ->addMethodCall('subject', [$handler['subject']]);
+                        ->setFactory([MessageFactory::class, 'create'])
+                        ->setArguments([$handler['from_email'], $handler['to_email'], $handler['subject']]);
                 }
                 $definition->setArguments([
                     new Reference($mailer),
