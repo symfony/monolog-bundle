@@ -184,7 +184,8 @@ class MonologExtension extends Extension
         }
 
         if (null === $handler['process_psr_3_messages']['enabled']) {
-            $handler['process_psr_3_messages']['enabled'] = !isset($handler['handler']) && !$handler['members'];
+            // the ConsoleFormatter of console handlers replaces the placeholders itself, and must not see the ones that come from context values
+            $handler['process_psr_3_messages']['enabled'] = !isset($handler['handler']) && !$handler['members'] && ('console' !== $handler['type'] || !empty($handler['formatter']));
         }
 
         if ($handler['process_psr_3_messages']['enabled'] && method_exists($handlerClass, 'pushProcessor')) {

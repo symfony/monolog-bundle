@@ -13,6 +13,7 @@ namespace Symfony\Bundle\MonologBundle\Tests\DependencyInjection;
 
 use Monolog\Attribute\AsMonologProcessor;
 use Monolog\Attribute\WithMonologChannel;
+use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\ElasticaHandler;
 use Monolog\Handler\ElasticsearchHandler;
 use Monolog\Handler\FingersCrossed\ErrorLevelActivationStrategy;
@@ -53,6 +54,33 @@ class MonologExtensionTest extends DependencyInjectionTestCase
         $this->assertDICDefinitionClass($handler, 'Monolog\Handler\StreamHandler');
         $this->assertDICConstructorArguments($handler, ['%kernel.logs_dir%/%kernel.environment%.log', 'DEBUG', true, null, false]);
         $this->assertDICDefinitionMethodCallAt(0, $handler, 'pushProcessor', [new Reference('monolog.processor.psr_log_message')]);
+    }
+
+    public function testPsr3MessageProcessingDisabledByDefaultOnConsoleHandlers()
+    {
+        $container = $this->getContainer([['handlers' => ['console' => ['type' => 'console']]]]);
+
+        $methodCalls = $container->getDefinition('monolog.handler.console')->getMethodCalls();
+
+        $this->assertNotContainsEquals(['pushProcessor', [new Reference('monolog.processor.psr_log_message')]], $methodCalls);
+    }
+
+    public function testPsr3MessageProcessingEnabledOnConsoleHandlers()
+    {
+        $container = $this->getContainer([['handlers' => ['console' => ['type' => 'console', 'process_psr_3_messages' => true]]]]);
+
+        $methodCalls = $container->getDefinition('monolog.handler.console')->getMethodCalls();
+
+        $this->assertContainsEquals(['pushProcessor', [new Reference('monolog.processor.psr_log_message')]], $methodCalls);
+    }
+
+    public function testPsr3MessageProcessingEnabledByDefaultOnConsoleHandlersWithAFormatter()
+    {
+        $container = $this->getContainer([['handlers' => ['console' => ['type' => 'console', 'formatter' => 'my_formatter']]]], ['my_formatter' => new Definition(LineFormatter::class)]);
+
+        $methodCalls = $container->getDefinition('monolog.handler.console')->getMethodCalls();
+
+        $this->assertContainsEquals(['pushProcessor', [new Reference('monolog.processor.psr_log_message')]], $methodCalls);
     }
 
     public function testLoadWithCustomValues()
