@@ -15,6 +15,7 @@ use Composer\InstalledVersions;
 use Monolog\Handler\SyslogUdpHandler;
 use Monolog\Level;
 use Monolog\Logger;
+use Symfony\Component\Config\Definition\BaseNode;
 use Symfony\Component\Config\Definition\Builder\ArrayNodeDefinition;
 use Symfony\Component\Config\Definition\Builder\TreeBuilder;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
@@ -202,7 +203,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  *
  * - symfony_mailer:
  *   - from_email: optional if email_prototype is given
- *   - to_email: optional if email_prototype is given
+ *   - to_email: one address or a list of addresses, including a list from an env var, e.g. "%env(csv:ALERT_RECIPIENTS)%" (Symfony 8.2+). Optional if email_prototype is given
  *   - subject: optional if email_prototype is given
  *   - [email_prototype]: service id of a message, defaults to a default message with the three fields above
  *   - [mailer]: mailer service id, defaults to mailer.mailer
@@ -884,16 +885,30 @@ final class Configuration implements ConfigurationInterface
 
     private function addMailerSection(ArrayNodeDefinition $handlerNode): void
     {
+        $toEmail = $handlerNode->children()->arrayNode('to_email'); // native_mailer and symfony_mailer
+        $toEmail->prototype('scalar')->end();
+
+        $scalarRecipients = null;
+        if (self::supportsListValuedEnvPlaceholders()) {
+            // an env var may also resolve to a list of recipients, e.g. "%env(csv:ALERT_RECIPIENTS)%"
+            $toEmail->acceptAndWrap(['string']);
+            $scalarRecipients = (new ArrayNodeDefinition('to_email'))
+                ->prototype('scalar')->end()
+                ->getNode();
+        } else {
+            $toEmail
+                ->beforeNormalization()
+                    ->ifString()
+                    ->then(static function ($v) { return [$v]; })
+                ->end()
+            ;
+        }
+
+        $toEmail->end();
+
         $handlerNode
             ->children()
                 ->scalarNode('from_email')->end() // native_mailer, symfony_mailer and flowdock
-                ->arrayNode('to_email') // native_mailer and symfony_mailer
-                    ->prototype('scalar')->end()
-                    ->beforeNormalization()
-                        ->ifString()
-                        ->then(static function ($v) { return [$v]; })
-                    ->end()
-                ->end()
                 ->scalarNode('subject')->end() // native_mailer and symfony_mailer
                 ->scalarNode('content_type')->defaultNull()->end() // symfony_mailer
                 ->arrayNode('headers') // native_mailer
@@ -930,7 +945,30 @@ final class Configuration implements ConfigurationInterface
                 ->ifTrue(static function ($v) { return 'symfony_mailer' === $v['type'] && empty($v['email_prototype']) && (empty($v['from_email']) || empty($v['to_email']) || empty($v['subject'])); })
                 ->thenInvalid('The sender, recipient and subject or an email prototype have to be specified to use the Symfony MailerHandler')
             ->end()
+            ->validate()
+                ->ifTrue(static function ($v) use ($scalarRecipients) { return null !== $scalarRecipients && 'symfony_mailer' !== $v['type'] && !empty($v['to_email']); })
+                ->then(static function ($v) use ($scalarRecipients) {
+                    try {
+                        $scalarRecipients->finalize($v['to_email']);
+                    } catch (InvalidConfigurationException $exception) {
+                        throw new InvalidConfigurationException(sprintf('The "%s" handler accepts only scalar recipients in "to_email"; env vars that resolve to a list of recipients require the "symfony_mailer" handler.', $v['type']), 0, $exception);
+                    }
+
+                    return $v;
+                })
+            ->end()
         ;
+    }
+
+    /**
+     * Tells whether env placeholders that resolve to a list, like "%env(csv:ALERT_RECIPIENTS)%", are accepted
+     * in lists wrapping scalars, as declared by ArrayNodeDefinition::acceptAndWrap().
+     *
+     * Available since symfony/symfony#69762 (Symfony 8.2).
+     */
+    private static function supportsListValuedEnvPlaceholders(): bool
+    {
+        return method_exists(BaseNode::class, 'acceptsListPlaceholders');
     }
 
     private function addVerbosityLevelSection(ArrayNodeDefinition $handlerNode): void
