@@ -1,5 +1,6 @@
 ## Unreleased
 
+* Allow the `to_email` option of the `symfony_mailer` handler to be a list-valued environment variable (e.g. `%env(csv:ALERT_RECIPIENTS)%`) with Symfony 8.2
 * Close handlers through `kernel.reset` on Symfony 8.2 and keep the shutdown hook on older versions
 * Avoid an undefined array key warning when the InsightOps region is omitted
 * Don't enable the PSR-3 processor on `console` handlers by default, unless they have a `formatter`, since their `ConsoleFormatter` replaces the placeholders itself
