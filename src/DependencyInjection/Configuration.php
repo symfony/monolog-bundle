@@ -529,7 +529,7 @@ final class Configuration implements ConfigurationInterface
                     ->prototype('scalar')->end()
                 ->end() // slack & slackwebhook
                 ->scalarNode('token')->end() // pushover & loggly & logentries & flowdock & rollbar & slack & insightops & telegram
-                ->scalarNode('region')->end() // insightops
+                ->scalarNode('region')->defaultNull()->end() // insightops
                 ->scalarNode('source')->end() // flowdock
                 ->booleanNode('use_ssl')->defaultTrue()->end() // logentries & insightops
                 ->variableNode('user') // pushover
