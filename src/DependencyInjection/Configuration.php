@@ -203,7 +203,7 @@ use Symfony\Component\Console\Output\OutputInterface;
  *
  * - symfony_mailer:
  *   - from_email: optional if email_prototype is given
- *   - to_email: one address or a list of addresses, including a list from an env var, e.g. "%env(csv:ALERT_RECIPIENTS)%" (Symfony 8.2+). Optional if email_prototype is given
+ *   - to_email: optional if email_prototype is given
  *   - subject: optional if email_prototype is given
  *   - [email_prototype]: service id of a message, defaults to a default message with the three fields above
  *   - [mailer]: mailer service id, defaults to mailer.mailer
@@ -890,7 +890,7 @@ final class Configuration implements ConfigurationInterface
 
         $scalarRecipients = null;
         if (self::supportsListValuedEnvPlaceholders()) {
-            // an env var may also resolve to a list of recipients, e.g. "%env(csv:ALERT_RECIPIENTS)%"
+            $toEmail->info('One address or a list of addresses, including a list from an env var, e.g. "%env(csv:ALERT_RECIPIENTS)%".');
             $toEmail->acceptAndWrap(['string']);
             $scalarRecipients = (new ArrayNodeDefinition('to_email'))
                 ->prototype('scalar')->end()
