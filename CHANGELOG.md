@@ -1,5 +1,7 @@
 ## Unreleased
 
+## 3.11.3 (2026-12-18)
+
 * Avoid an undefined array key warning when the InsightOps region is omitted
 * Fix `ServiceNotFoundException` when a disabled handler is a member of a `group`, `whatfailuregroup` or `fallbackgroup` handler
 * Don't enable the PSR-3 processor on `console` handlers by default, unless they have a `formatter`, since their `ConsoleFormatter` replaces the placeholders itself
