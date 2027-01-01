@@ -39,6 +39,27 @@ class MonologExtensionTest extends DependencyInjectionTestCase
 {
     use ExpectUserDeprecationMessageTrait;
 
+    public function testRedisAuthenticationIsOnlyConfiguredWithAPassword()
+    {
+        if (!class_exists(\Redis::class)) {
+            $this->markTestSkipped('The Redis extension is not installed.');
+        }
+
+        $container = new ContainerBuilder();
+        (new MonologExtension())->load([['handlers' => [
+            'plain' => ['type' => 'redis', 'redis' => ['host' => 'localhost', 'database' => 2]],
+            'protected' => ['type' => 'redis', 'redis' => ['host' => 'localhost', 'password' => '0']],
+        ]]], $container);
+
+        $plain = $container->getDefinition('monolog.handler.plain')->getArgument(0);
+        $protected = $container->getDefinition('monolog.handler.protected')->getArgument(0);
+
+        $plainClient = $container->getDefinition((string) $plain);
+        $this->assertFalse($plainClient->hasMethodCall('auth'));
+        $this->assertDICDefinitionMethodCallAt(1, $plainClient, 'select', [2]);
+        $this->assertDICDefinitionMethodCallAt(1, $container->getDefinition((string) $protected), 'auth', ['0']);
+    }
+
     public function testLoadWithDefault()
     {
         $container = $this->getContainer([['handlers' => ['main' => ['type' => 'stream']]]]);

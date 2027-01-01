@@ -1,5 +1,7 @@
 ## Unreleased
 
+* Skip Redis authentication when no password is configured
+
 ## 3.11.3 (2026-12-18)
 
 * Avoid an undefined array key warning when the InsightOps region is omitted
