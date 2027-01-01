@@ -440,7 +440,9 @@ class MonologExtension extends Extension
 
                     $client = new Definition(\Redis::class);
                     $client->addMethodCall('connect', [$handler['redis']['host'], $handler['redis']['port']]);
-                    $client->addMethodCall('auth', [$handler['redis']['password']]);
+                    if (null !== $handler['redis']['password']) {
+                        $client->addMethodCall('auth', [$handler['redis']['password']]);
+                    }
                     $client->addMethodCall('select', [$handler['redis']['database']]);
                     $client->setPublic(false);
                     $clientId = uniqid('monolog.redis.client.', true);
